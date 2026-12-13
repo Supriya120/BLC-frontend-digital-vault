@@ -1,0 +1,150 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-ink: 14 22 38;
+    --color-parchment: 247 245 240;
+    --color-parchment2: 239 235 225;
+    --color-surface: 255 255 255;
+    --color-vault: 28 58 95;
+    --color-vault-light: 44 81 127;
+    --color-vault-dark: 18 39 64;
+    --color-seal: 138 109 59;
+    --color-verified: 47 110 78;
+    --color-pending: 165 118 28;
+    --color-rejected: 155 59 59;
+    --chart-tooltip-bg: #F7F5F0;
+    --chart-grid: rgba(14, 22, 38, 0.07);
+    --chart-text: #0E162688;
+    --chart-border: rgba(14, 22, 38, 0.1);
+    --color-chart-line: #1C3A5F;
+  }
+  .theme-dark {
+    --color-ink: 226 232 240;
+    --color-parchment: 16 24 39;
+    --color-parchment2: 26 39 57;
+    --color-surface: 24 36 54;
+    --color-vault: 137 174 220;
+    --color-vault-light: 165 194 228;
+    --color-vault-dark: 98 139 195;
+    --color-seal: 218 188 128;
+    --color-verified: 111 205 151;
+    --color-pending: 243 196 101;
+    --color-rejected: 243 135 135;
+    --chart-tooltip-bg: #182436;
+    --chart-grid: rgba(226, 232, 240, 0.12);
+    --chart-text: #E2E8F088;
+    --chart-border: rgba(226, 232, 240, 0.15);
+    --color-chart-line: #89AEDD;
+  }
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-parchment text-ink font-sans;
+  }
+  h1, h2, h3, h4 {
+    @apply font-serif text-ink;
+  }
+  ::selection {
+    @apply bg-vault/20;
+  }
+}
+
+@layer components {
+  .hairline {
+    @apply border-ink/10;
+  }
+  .register-card {
+    @apply bg-white border border-ink/10 shadow-vault rounded-sm;
+  }
+  .label-eyebrow {
+    @apply text-[11px] tracking-wide text-vault/70 font-medium;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 bg-vault text-parchment px-5 py-2.5 rounded-sm font-medium text-sm hover:bg-vault-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 bg-transparent border border-ink/20 text-ink px-5 py-2.5 rounded-sm font-medium text-sm hover:bg-ink/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 bg-rejected text-white px-5 py-2.5 rounded-sm font-medium text-sm hover:bg-rejected/90 transition-colors disabled:opacity-50;
+  }
+  .input-field {
+    @apply w-full bg-white border border-ink/15 rounded-sm px-3.5 py-2.5 text-sm text-ink placeholder:text-ink/35 focus:outline-none focus:ring-1 focus:ring-vault focus:border-vault transition-colors;
+  }
+  .field-label {
+    @apply block text-xs font-medium text-ink/70 mb-1.5;
+  }
+  .field-error {
+    @apply text-xs text-rejected mt-1;
+  }
+}
+
+.theme-dark [class~="bg-parchment"] {
+  background-color: rgb(var(--color-parchment));
+}
+
+.theme-dark [class~="bg-parchment/95"] {
+  background-color: rgb(var(--color-parchment) / 0.95);
+}
+
+.theme-dark [class~="bg-parchment2/40"] {
+  background-color: rgb(var(--color-parchment2) / 0.4);
+}
+
+.theme-dark [class~="bg-ink"] {
+  background-color: rgb(8 15 26);
+}
+
+.theme-dark [class~="bg-ink/40"] {
+  background-color: rgb(8 15 26 / 0.4);
+}
+
+.theme-dark [class~="bg-white"],
+.theme-dark [class~="bg-white/40"],
+.theme-dark .register-card {
+  background-color: rgb(var(--color-surface));
+}
+
+.theme-dark .register-card {
+  border-color: rgb(var(--color-ink) / 0.12);
+}
+
+.theme-dark .input-field {
+  background-color: rgb(var(--color-surface));
+}
+
+.theme-dark .btn-primary {
+  background-color: rgb(44 81 127);
+  color: #F7F5F0;
+}
+
+.theme-dark .btn-primary:hover {
+  background-color: rgb(28 58 95);
+}
+
+.theme-dark [class~="bg-vault"].text-parchment {
+  background-color: rgb(44 81 127);
+  color: #F7F5F0;
+}
+
+.theme-dark aside .text-parchment {
+  color: #F7F5F0;
+}
+
+.theme-dark [class*="text-ink/"] {
+  color: #B8C5D6;
+}
+
+.theme-dark .label-eyebrow,
+.theme-dark [class*="text-vault"] {
+  color: #A9C8EF;
+}
+
+.theme-dark ::placeholder {
+  color: #A0AEC0;
+  opacity: 1;
+}
