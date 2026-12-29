@@ -2,6 +2,18 @@ import { apiClient } from './client'
 import type { DeathVerification, VaultItem } from '@/types'
 
 export const verificationApi = {
+  publicUpload: (file: File, ownerEmail: string, submittedByEmail: string) => {
+    const formData = new FormData()
+    formData.append('certificate', file)
+    formData.append('ownerEmail', ownerEmail)
+    formData.append('submittedByEmail', submittedByEmail)
+    return apiClient
+      .post<{ data: DeathVerification }>('/death-verification/public-upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      .then((r) => r.data.data)
+  },
+
   upload: (file: File) => {
     const formData = new FormData()
     formData.append('certificate', file)

@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { fullNameSchema, gmailEmailSchema } from '@/utils/validation'
+import { apiClient, extractErrorMessage } from '@/api/client'
 
 const schema = z.object({
   name: fullNameSchema,
@@ -14,9 +15,24 @@ type FormValues = z.infer<typeof schema>
 
 export default function Contact() {
   const [sent, setSent] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const { register, handleSubmit, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
   })
+
+  const submit = async (values: FormValues) => {
+    setSubmitError('')
+    setIsSubmitting(true)
+    try {
+      await apiClient.post('/contact', values)
+      setSent(true)
+    } catch (error) {
+      setSubmitError(extractErrorMessage(error, 'Could not send your message.'))
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
   return (
     <div className="max-w-3xl mx-auto px-6 py-16">
@@ -43,12 +59,13 @@ export default function Contact() {
 
         <form
           className="register-card p-6 space-y-4"
-          onSubmit={handleSubmit(() => setSent(true))}
+          onSubmit={handleSubmit(submit)}
         >
           {sent ? (
-            <p className="text-sm text-verified">Message sent. We'll reply within one business day.</p>
+            <p className="text-sm text-verified">Message sent to the admin support team.</p>
           ) : (
             <>
+              {submitError && <p className="text-sm text-rejected">{submitError}</p>}
               <div>
                 <label className="field-label">Full name</label>
                 <input className="input-field" {...register('name')} />
@@ -64,7 +81,9 @@ export default function Contact() {
                 <textarea className="input-field" rows={4} {...register('message')} />
                 {errors.message && <p className="field-error">{errors.message.message}</p>}
               </div>
-              <button className="btn-primary w-full">Send message</button>
+              <button className="btn-primary w-full" disabled={isSubmitting}>
+                {isSubmitting ? 'Sending…' : 'Send message'}
+              </button>
             </>
           )}
         </form>

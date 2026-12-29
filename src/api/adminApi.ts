@@ -1,5 +1,5 @@
 import { apiClient } from './client'
-import type { AdminStats, AuditLog, DeathVerification, Nominee, PaginatedResult, User } from '@/types'
+import type { AdminStats, AuditLog, ContactMessage, DeathVerification, Nominee, PaginatedResult, User } from '@/types'
 
 export interface AdminNomineeRow extends Nominee {
   ownerName: string
@@ -16,6 +16,9 @@ export const adminApi = {
 
   suspendUser: (id: string) => apiClient.post(`/admin/users/${id}/suspend`),
   activateUser: (id: string) => apiClient.post(`/admin/users/${id}/activate`),
+  setUserStatus: (id: string, status: 'ACTIVE' | 'SUSPENDED' | 'DECEASED') =>
+    apiClient.patch(`/admin/users/${id}/status`, { status }),
+  deleteUser: (id: string) => apiClient.delete(`/admin/users/${id}`),
 
   listVerifications: (params?: { status?: string; page?: number }) =>
     apiClient
@@ -35,8 +38,24 @@ export const adminApi = {
 
   requestManualReview: (id: string) => apiClient.post(`/admin/verifications/${id}/manual-review`),
 
+  setVerificationStatus: (id: string, status: string) =>
+    apiClient.patch<{ data: DeathVerification }>(`/admin/verifications/${id}/status`, { status }).then((r) => r.data.data),
+
+  deleteVerification: (id: string) => apiClient.delete(`/admin/verifications/${id}`),
+
   auditLogs: (params?: { page?: number; action?: string }) =>
     apiClient.get<{ data: PaginatedResult<AuditLog> }>('/admin/audit-logs', { params }).then((r) => r.data.data),
+
+  contactMessages: (page = 1) =>
+    apiClient
+      .get<{ data: PaginatedResult<ContactMessage> }>('/admin/contact-messages', { params: { page } })
+      .then((r) => r.data.data),
+
+  replyToContactMessage: (id: string, reply: string) =>
+    apiClient.post(`/admin/contact-messages/${id}/reply`, { reply }),
+
+  deleteContactMessage: (id: string) =>
+    apiClient.delete(`/admin/contact-messages/${id}`),
 
   // Aggregated view of every nominee relationship, for the admin console's
   // "Nominees" overview. Backend joins each nominee to its owning account.
@@ -44,4 +63,9 @@ export const adminApi = {
     apiClient
       .get<{ data: PaginatedResult<AdminNomineeRow> }>('/admin/nominees', { params })
       .then((r) => r.data.data),
+
+  setNomineeStatus: (id: string, status: string) =>
+    apiClient.patch(`/admin/nominees/${id}/status`, { status }),
+
+  deleteNominee: (id: string) => apiClient.delete(`/admin/nominees/${id}`),
 }

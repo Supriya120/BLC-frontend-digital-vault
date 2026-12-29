@@ -12,7 +12,10 @@ export const gmailEmailSchema = z
   .email('Enter a valid email')
   .refine((email) => email.toLowerCase().endsWith('@gmail.com'), 'Use a @gmail.com email address')
 
-export const phoneSchema = z.string().trim().min(6, 'Enter a valid phone number')
+export const phoneSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{10}$/, 'Phone number must be exactly 10 digits')
 
 export const strongPasswordSchema = z
   .string()

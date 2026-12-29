@@ -1,25 +1,67 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Search } from 'lucide-react'
+import { Search, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/common/PageHeader'
 import { SkeletonRows } from '@/components/common/Skeleton'
 import { EmptyState } from '@/components/common/EmptyState'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { Table, type Column } from '@/components/common/Table'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { adminApi } from '@/api/adminApi'
+import { extractErrorMessage } from '@/api/client'
+import { useToast } from '@/context/ToastContext'
 import { formatDate } from '@/utils/format'
 import { Users as UsersIcon } from 'lucide-react'
 import type { User } from '@/types'
 
 export default function AdminUsers() {
   const [search, setSearch] = useState('')
-  const [role, setRole] = useState('')
   const [status, setStatus] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState<User | null>(null)
+  const qc = useQueryClient()
+  const { showToast } = useToast()
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin-users', search, role, status],
-    queryFn: () => adminApi.listUsers({ search: search || undefined, role: role || undefined, status: status || undefined }),
+    queryKey: ['admin-users', search, status],
+    queryFn: () => adminApi.listUsers({ search: search || undefined, role: 'USER', status: status || undefined }),
+  })
+
+  const suspendMutation = useMutation({
+    mutationFn: (id: string) => adminApi.suspendUser(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-users'] })
+      showToast('User deactivated.', 'success')
+    },
+    onError: (error) => showToast(extractErrorMessage(error), 'error'),
+  })
+
+  const activateMutation = useMutation({
+    mutationFn: (id: string) => adminApi.activateUser(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-users'] })
+      showToast('User activated.', 'success')
+    },
+    onError: (error) => showToast(extractErrorMessage(error), 'error'),
+  })
+
+  const deceasedMutation = useMutation({
+    mutationFn: (id: string) => adminApi.setUserStatus(id, 'DECEASED'),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-users'] })
+      showToast('User status restored to deceased.', 'success')
+    },
+    onError: (error) => showToast(extractErrorMessage(error), 'error'),
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => adminApi.deleteUser(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-users'] })
+      showToast('User deleted.', 'success')
+      setDeleteTarget(null)
+    },
+    onError: (error) => showToast(extractErrorMessage(error), 'error'),
   })
 
   const columns: Column<User>[] = [
@@ -33,6 +75,43 @@ export default function AdminUsers() {
     { header: 'Role', render: (u) => u.role },
     { header: 'Status', render: (u) => <StatusBadge status={u.status} /> },
     { header: 'Joined', render: (u) => formatDate(u.createdAt), className: 'text-ink/50' },
+    {
+      header: 'Actions',
+      render: (u) => (
+        <div className="flex items-center gap-2">
+          {(u.status === 'ACTIVE' || u.status === 'DECEASED') && (
+            <button
+              className="btn-secondary !py-1.5 text-xs"
+              disabled={suspendMutation.isPending}
+              onClick={() => suspendMutation.mutate(u.id)}
+            >
+              {u.status === 'DECEASED' ? 'Deactivate' : 'Suspend'}
+            </button>
+          )}
+          {u.status === 'SUSPENDED' && !u.isDeceased && (
+            <button
+              className="btn-primary !py-1.5 text-xs"
+              disabled={activateMutation.isPending}
+              onClick={() => activateMutation.mutate(u.id)}
+            >
+              Activate
+            </button>
+          )}
+          {u.status === 'SUSPENDED' && u.isDeceased && (
+            <button
+              className="btn-secondary !py-1.5 text-xs"
+              disabled={deceasedMutation.isPending}
+              onClick={() => deceasedMutation.mutate(u.id)}
+            >
+              Deceased
+            </button>
+          )}
+          <button className="btn-danger !py-1.5 text-xs" onClick={() => setDeleteTarget(u)}>
+            <Trash2 size={13} /> Delete
+          </button>
+        </div>
+      ),
+    },
   ]
 
   return (
@@ -44,12 +123,6 @@ export default function AdminUsers() {
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink/35" />
           <input className="input-field pl-9" placeholder="Search by name or email…" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        <select className="input-field w-auto" value={role} onChange={(e) => setRole(e.target.value)}>
-          <option value="">All roles</option>
-          <option value="USER">USER</option>
-          <option value="NOMINEE">NOMINEE</option>
-          <option value="ADMIN">ADMIN</option>
-        </select>
         <select className="input-field w-auto" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">All statuses</option>
           <option value="ACTIVE">Active</option>
@@ -64,6 +137,16 @@ export default function AdminUsers() {
         <EmptyState icon={UsersIcon} title="No users found" description="Try adjusting your search or filters." />
       )}
       {!isLoading && (data?.items ?? []).length > 0 && <Table columns={columns} rows={data!.items} />}
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
+        title="Delete user"
+        description={`This permanently deletes ${deleteTarget?.name ?? 'this user'} and associated account data.`}
+        confirmLabel="Delete"
+        isSubmitting={deleteMutation.isPending}
+        danger
+      />
     </div>
   )
 }

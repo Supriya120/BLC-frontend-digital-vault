@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ShieldCheck, MailCheck } from 'lucide-react'
 import { useState } from 'react'
 import { authApi } from '@/api/authApi'
@@ -12,10 +12,13 @@ const schema = z.object({ email: gmailEmailSchema })
 type FormValues = z.infer<typeof schema>
 
 export default function ForgotPassword() {
+  const [searchParams] = useSearchParams()
+  const emailFromLink = searchParams.get('email') ?? ''
   const [sent, setSent] = useState(false)
   const [serverError, setServerError] = useState('')
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    defaultValues: { email: emailFromLink },
   })
 
   const onSubmit = async (values: FormValues) => {
@@ -41,14 +44,14 @@ export default function ForgotPassword() {
               <MailCheck size={28} className="text-verified mx-auto mb-3" />
               <h1 className="font-serif text-lg text-ink mb-1">Check your email</h1>
               <p className="text-sm text-ink/55">
-                If an account exists for that address, a reset link is on its way.
+                If an account exists for that address, a sign-in link is on its way.
               </p>
               <Link to="/login" className="text-sm text-vault hover:underline mt-4 inline-block">Back to log in</Link>
             </div>
           ) : (
             <>
               <h1 className="font-serif text-xl text-ink mb-1">Reset your password</h1>
-              <p className="text-sm text-ink/55 mb-6">We'll email you a link to choose a new one.</p>
+              <p className="text-sm text-ink/55 mb-6">We'll email you a sign-in link to open the app.</p>
               {serverError && (
                 <div className="text-sm text-rejected bg-rejected/8 border border-rejected/20 rounded-sm px-3 py-2 mb-4">
                   {serverError}

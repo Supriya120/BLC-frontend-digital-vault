@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, CheckCircle2, XCircle, Eye } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, XCircle, Eye, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Card, CardHeader } from '@/components/common/Card'
 import { SkeletonRows } from '@/components/common/Skeleton'
@@ -15,16 +15,24 @@ import { formatDateTime } from '@/utils/format'
 
 export default function AdminVerificationDetail() {
   const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
   const { showToast } = useToast()
   const qc = useQueryClient()
   const [approveOpen, setApproveOpen] = useState(false)
   const [rejectOpen, setRejectOpen] = useState(false)
   const [rejectReason, setRejectReason] = useState('')
+  const [deleteOpen, setDeleteOpen] = useState(false)
 
   const { data: verification, isLoading } = useQuery({
     queryKey: ['admin-verification', id],
     queryFn: () => adminApi.getVerification(id!),
     enabled: !!id,
+  })
+
+  const { data: owner } = useQuery({
+    queryKey: ['admin-user', verification?.userId],
+    queryFn: () => adminApi.getUser(verification!.userId),
+    enabled: !!verification?.userId,
   })
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ['admin-verification', id] })
@@ -51,10 +59,36 @@ export default function AdminVerificationDetail() {
     onError: (err) => showToast(extractErrorMessage(err), 'error'),
   })
 
+  const statusMutation = useMutation({
+    mutationFn: (status: string) => adminApi.setVerificationStatus(id!, status),
+    onSuccess: () => {
+      invalidate()
+      showToast('Verification status updated.', 'success')
+    },
+    onError: (err) => showToast(extractErrorMessage(err), 'error'),
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: () => adminApi.deleteVerification(id!),
+    onSuccess: () => {
+      showToast('Certificate submission deleted.', 'success')
+      navigate('/admin/verifications')
+    },
+    onError: (err) => showToast(extractErrorMessage(err), 'error'),
+  })
+
   if (isLoading) return <SkeletonRows rows={4} />
   if (!verification) return <p className="text-sm text-ink/55">Submission not found.</p>
 
+  const normalizeName = (value?: string) =>
+    (value ?? '')
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '')
+  const nameMatches = !!owner && normalizeName(verification.ocrData?.fullName) === normalizeName(owner.name)
   const canDecide = verification.status === 'PENDING' || verification.status === 'PROCESSING' || verification.status === 'MANUAL_REVIEW'
+  const canApprove = canDecide && nameMatches
 
   return (
     <div>
@@ -82,6 +116,13 @@ export default function AdminVerificationDetail() {
             <p className="text-sm text-ink/45">OCR has not yet extracted information for this submission.</p>
           )}
 
+          {owner && (
+            <div className={`mt-4 rounded-sm border px-3.5 py-3 text-sm ${nameMatches ? 'border-verified/20 bg-verified/8 text-verified' : 'border-rejected/20 bg-rejected/8 text-rejected'}`}>
+              <p className="font-medium">{nameMatches ? 'Certificate name matches account owner' : 'Certificate name does not match account owner'}</p>
+              <p className="mt-1 text-xs opacity-80">Account owner: {owner.name}</p>
+            </div>
+          )}
+
           <a
             href={verification.fileUrl}
             target="_blank"
@@ -94,6 +135,20 @@ export default function AdminVerificationDetail() {
 
         <Card>
           <CardHeader title="Decision" description="Approving is atomic: it marks the user deceased, activates the nominee, and logs the action together." />
+          <div className="mb-4">
+            <label className="field-label">Submission status</label>
+            <select
+              className="input-field"
+              value={verification.status}
+              disabled={statusMutation.isPending}
+              onChange={(e) => statusMutation.mutate(e.target.value)}
+            >
+              <option value="PENDING">Pending</option>
+              <option value="PROCESSING">Processing</option>
+              <option value="MANUAL_REVIEW">Manual review</option>
+              <option value="REJECTED">Rejected</option>
+            </select>
+          </div>
           {verification.rejectionReason && (
             <div className="bg-rejected/8 border border-rejected/20 rounded-sm px-3.5 py-2.5 text-sm text-rejected mb-4">
               Previously rejected: {verification.rejectionReason}
@@ -103,7 +158,7 @@ export default function AdminVerificationDetail() {
             <p className="text-xs text-ink/45 mb-4">Reviewed {formatDateTime(verification.reviewedAt)}</p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button className="btn-primary" onClick={() => setApproveOpen(true)} disabled={!canDecide}>
+            <button className="btn-primary" onClick={() => setApproveOpen(true)} disabled={!canApprove}>
               <CheckCircle2 size={16} /> Approve
             </button>
             <button className="btn-danger" onClick={() => setRejectOpen(true)} disabled={!canDecide}>
@@ -114,6 +169,9 @@ export default function AdminVerificationDetail() {
                 Request manual review
               </button>
             )}
+            <button className="btn-danger" onClick={() => setDeleteOpen(true)}>
+              <Trash2 size={16} /> Delete certificate
+            </button>
           </div>
         </Card>
       </div>
@@ -139,6 +197,16 @@ export default function AdminVerificationDetail() {
           </button>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={() => deleteMutation.mutate()}
+        title="Delete certificate submission"
+        description="This permanently deletes the submission and stored certificate file."
+        confirmLabel="Delete"
+        isSubmitting={deleteMutation.isPending}
+      />
     </div>
   )
 }

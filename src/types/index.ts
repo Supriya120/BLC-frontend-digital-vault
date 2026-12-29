@@ -82,6 +82,10 @@ export interface OcrExtractedData {
 export interface DeathVerification {
   id: string
   userId: string
+  submittedById?: string | null
+  submittedByEmail?: string | null
+  ownerName?: string | null
+  ownerEmail?: string | null
   fileUrl: string
   fileName: string
   status: VerificationStatus
@@ -109,6 +113,7 @@ export interface AuditLog {
   userId?: string | null
   actorId: string
   actorName?: string
+  actorRole?: Role
   action: string
   entity: string
   entityId?: string
@@ -122,6 +127,16 @@ export interface UserActivity {
   action: AuditLog['action']
   entity: string
   entityId?: string | null
+  createdAt: string
+}
+
+export interface ContactMessage {
+  id: string
+  name: string
+  email: string
+  message: string
+  reply?: string | null
+  repliedAt?: string | null
   createdAt: string
 }
 

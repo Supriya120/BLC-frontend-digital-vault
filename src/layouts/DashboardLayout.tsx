@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import clsx from 'clsx'
 
 const userNav = [
@@ -28,6 +29,8 @@ export function DashboardLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
 
   const nav = user?.role === 'NOMINEE' ? nomineeNav : userNav
   const bottomLinks =
@@ -84,25 +87,24 @@ export function DashboardLayout() {
         )}
       </nav>
       <div className="p-3 border-t border-ink/10 shrink-0">
-        <div className="flex items-center gap-2.5 px-3 py-2 mb-1">
+        <div className="flex items-center gap-2 px-2">
           <div className="h-8 w-8 rounded-full bg-vault/10 text-vault flex items-center justify-center text-xs font-medium shrink-0">
             {user?.name?.slice(0, 1).toUpperCase()}
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="text-sm text-ink font-medium truncate">{user?.name}</p>
             <p className="text-xs text-ink/45 truncate">{user?.email}</p>
           </div>
+          <button
+            onClick={() => setLogoutConfirmOpen(true)}
+            className="flex items-center gap-1.5 px-2 py-1.5 rounded-sm text-xs text-ink/60 hover:bg-ink/5 hover:text-ink shrink-0"
+            aria-label="Log out"
+            title="Log out"
+          >
+            <LogOut size={15} />
+            <span>Log out</span>
+          </button>
         </div>
-        <button
-          onClick={async () => {
-            await logout()
-            navigate('/login')
-          }}
-          className="flex items-center gap-2.5 px-3 py-2.5 rounded-sm text-sm text-ink/60 hover:bg-ink/5 hover:text-ink w-full"
-        >
-          <LogOut size={16} />
-          Log out
-        </button>
       </div>
     </div>
   )
@@ -130,6 +132,25 @@ export function DashboardLayout() {
           <Outlet />
         </main>
       </div>
+      <ConfirmDialog
+        open={logoutConfirmOpen}
+        onClose={() => setLogoutConfirmOpen(false)}
+        onConfirm={async () => {
+          setLoggingOut(true)
+          try {
+            await logout()
+            setLogoutConfirmOpen(false)
+            navigate('/login')
+          } finally {
+            setLoggingOut(false)
+          }
+        }}
+        title="Log out"
+        description="Are you sure you want to log out of Digital Inheritance Vault?"
+        confirmLabel="Log out"
+        danger
+        isSubmitting={loggingOut}
+      />
     </div>
   )
 }

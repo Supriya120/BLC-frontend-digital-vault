@@ -48,7 +48,14 @@ export default function NomineePage() {
     onError: (err) => showToast(extractErrorMessage(err), 'error'),
   })
 
-  const onSubmit = (values: FormValues) => saveMutation.mutate(values)
+  const onSubmit = async (values: FormValues) => {
+    if (saveMutation.isPending) return
+    try {
+      await saveMutation.mutateAsync(values)
+    } catch {
+      // Mutation error handling is provided by onError.
+    }
+  }
 
   return (
     <div>
@@ -116,7 +123,17 @@ export default function NomineePage() {
             </div>
             <div>
               <label className="field-label">Phone Number</label>
-              <input className="input-field" {...register('phone')} autoComplete="tel" required />
+              <input
+                className="input-field"
+                {...register('phone')}
+                type="tel"
+                inputMode="numeric"
+                pattern="[0-9]{10}"
+                maxLength={10}
+                autoComplete="tel"
+                title="Phone number must be exactly 10 digits"
+                required
+              />
               {errors.phone && <p className="field-error">{errors.phone.message}</p>}
             </div>
             <div>
@@ -131,8 +148,8 @@ export default function NomineePage() {
               <button type="button" className="btn-secondary flex-1" onClick={() => { setEditing(false); reset() }}>
                 Cancel
               </button>
-              <button className="btn-primary flex-1" disabled={isSubmitting}>
-                {isSubmitting ? 'Saving…' : nominee ? 'Save changes' : 'Add nominee'}
+              <button className="btn-primary flex-1" disabled={isSubmitting || saveMutation.isPending}>
+                {isSubmitting || saveMutation.isPending ? 'Saving…' : nominee ? 'Save changes' : 'Add nominee'}
               </button>
             </div>
           </form>

@@ -31,6 +31,18 @@ export default function Landing() {
     }
   }
 
+  async function handlePublicUpload(file: File, ownerEmail: string, submittedByEmail: string) {
+    try {
+      const result = await verificationApi.publicUpload(file, ownerEmail, submittedByEmail)
+      showToast('Certificate submitted directly for admin review.', 'success')
+      return result
+    } catch (err) {
+      const message = extractErrorMessage(err, 'Could not submit the certificate.')
+      showToast(message, 'error')
+      throw new Error(message)
+    }
+  }
+
   return (
     <div>
       <section className="max-w-6xl mx-auto px-6 pt-20 pb-24">
@@ -67,6 +79,7 @@ export default function Landing() {
           <div className="grid lg:grid-cols-2 gap-5">
             <CertificateScanner
               onUpload={user ? handleUpload : undefined}
+              onPublicUpload={!user ? handlePublicUpload : undefined}
               disabled={verification?.status === 'VERIFIED'}
             />
             {user ? (

@@ -2,7 +2,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Link, useNavigate } from 'react-router-dom'
-import { ShieldCheck } from 'lucide-react'
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { extractErrorMessage } from '@/api/client'
@@ -26,6 +26,8 @@ export default function Register() {
   const { showToast } = useToast()
   const navigate = useNavigate()
   const [serverError, setServerError] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -72,17 +74,60 @@ export default function Register() {
             </div>
             <div>
               <label className="field-label">Phone</label>
-              <input className="input-field" {...register('phone')} autoComplete="tel" required />
+              <input
+                className="input-field"
+                {...register('phone', {
+                  onChange: (event) => {
+                    event.target.value = event.target.value.replace(/\D/g, '').slice(0, 10)
+                  },
+                })}
+                type="tel"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={10}
+                autoComplete="tel"
+                required
+              />
               {errors.phone && <p className="field-error">{errors.phone.message}</p>}
             </div>
             <div>
               <label className="field-label">Password</label>
-              <input className="input-field" type="password" {...register('password')} autoComplete="new-password" />
+              <div className="relative">
+                <input
+                  className="input-field pr-11"
+                  type={showPassword ? 'text' : 'password'}
+                  {...register('password')}
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ink/55 hover:text-ink"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
               {errors.password && <p className="field-error">{errors.password.message}</p>}
             </div>
             <div>
               <label className="field-label">Confirm password</label>
-              <input className="input-field" type="password" {...register('confirmPassword')} autoComplete="new-password" />
+              <div className="relative">
+                <input
+                  className="input-field pr-11"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  {...register('confirmPassword')}
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ink/55 hover:text-ink"
+                  onClick={() => setShowConfirmPassword((visible) => !visible)}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                >
+                  {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
               {errors.confirmPassword && <p className="field-error">{errors.confirmPassword.message}</p>}
             </div>
             <button className="btn-primary w-full" disabled={isSubmitting}>

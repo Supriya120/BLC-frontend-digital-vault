@@ -9,9 +9,11 @@ type Phase = 'choose' | 'camera' | 'preview' | 'uploading' | 'result' | 'error'
 
 export function CertificateScanner({
   onUpload,
+  onPublicUpload,
   disabled,
 }: {
   onUpload?: (file: File) => Promise<DeathVerification>
+  onPublicUpload?: (file: File, ownerEmail: string, submittedByEmail: string) => Promise<DeathVerification>
   disabled?: boolean
 }) {
   const [phase, setPhase] = useState<Phase>('choose')
@@ -20,6 +22,8 @@ export function CertificateScanner({
   const [progress, setProgress] = useState(0)
   const [result, setResult] = useState<DeathVerification | null>(null)
   const [error, setError] = useState('')
+  const [ownerEmail, setOwnerEmail] = useState('')
+  const [submittedByEmail, setSubmittedByEmail] = useState('')
 
   const progressTimer = useRef<ReturnType<typeof setInterval> | null>(null)
 
@@ -55,7 +59,8 @@ export function CertificateScanner({
 
 
   async function submit() {
-    if (!file || !onUpload) return
+    if (!file) return
+    if (!onUpload && (!onPublicUpload || !ownerEmail.trim() || !submittedByEmail.trim())) return
     setPhase('uploading')
     setProgress(8)
     setError('')
@@ -69,7 +74,9 @@ export function CertificateScanner({
     }, 220)
 
     try {
-      const verification = await onUpload(file)
+      const verification = onUpload
+        ? await onUpload(file)
+        : await onPublicUpload!(file, ownerEmail.trim(), submittedByEmail.trim())
       if (progressTimer.current) clearInterval(progressTimer.current)
       setProgress(100)
       setTimeout(() => {
@@ -90,6 +97,7 @@ export function CertificateScanner({
     setProgress(0)
     setResult(null)
     setError('')
+    setOwnerEmail('')
     setPhase('choose')
   }
 
@@ -168,21 +176,38 @@ export function CertificateScanner({
               <button type="button" className="btn-primary" onClick={submit} disabled={disabled}>
                 Submit for verification
               </button>
+            ) : onPublicUpload ? (
+              <>
+                <div className="w-full max-w-md grid gap-3 text-left">
+                  <div>
+                    <label className="field-label">Owner account email</label>
+                    <input className="input-field" type="email" value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="field-label">Submitted by email (nominee or another person)</label>
+                    <input className="input-field" type="email" value={submittedByEmail} onChange={(e) => setSubmittedByEmail(e.target.value)} />
+                  </div>
+                  <button type="button" className="btn-primary w-full" onClick={submit} disabled={disabled || !ownerEmail.trim() || !submittedByEmail.trim()}>
+                    Submit directly for admin review
+                  </button>
+                </div>
+              </>
             ) : (
               <>
-                <Link to="/login" className="btn-primary">
-                  Log in to submit
-                </Link>
-                <Link to="/register" className="btn-secondary">
-                  Create an account
-                </Link>
+                <Link to="/login" className="btn-primary">Log in to submit</Link>
+                <Link to="/register" className="btn-secondary">Create an account</Link>
               </>
             )}
           </div>
-          {!onUpload && (
+          {!onUpload && !onPublicUpload && (
             <p className="text-xs text-ink/50 text-center max-w-sm">
               Your certificate stays on this device until you sign in. Create an account or log in
               to submit it securely for verification.
+            </p>
+          )}
+          {onPublicUpload && (
+            <p className="text-xs text-ink/50 text-center max-w-md">
+              The owner account must exist and have a designated nominee. Submitted-by email is recorded for review.
             </p>
           )}
         </div>

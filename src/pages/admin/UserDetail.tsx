@@ -1,11 +1,12 @@
-import type { ReactNode } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useState, type ReactNode } from 'react'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Card, CardHeader } from '@/components/common/Card'
 import { SkeletonRows } from '@/components/common/Skeleton'
 import { StatusBadge } from '@/components/common/StatusBadge'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { adminApi } from '@/api/adminApi'
 import { extractErrorMessage } from '@/api/client'
 import { useToast } from '@/context/ToastContext'
@@ -13,8 +14,10 @@ import { formatDate, formatDateTime } from '@/utils/format'
 
 export default function AdminUserDetail() {
   const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
   const { showToast } = useToast()
   const qc = useQueryClient()
+  const [deleteOpen, setDeleteOpen] = useState(false)
 
   const { data: user, isLoading } = useQuery({
     queryKey: ['admin-user', id],
@@ -34,6 +37,21 @@ export default function AdminUserDetail() {
     onError: (err) => showToast(extractErrorMessage(err), 'error'),
   })
 
+  const deceasedMutation = useMutation({
+    mutationFn: () => adminApi.setUserStatus(id!, 'DECEASED'),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-user', id] }); showToast('User status restored to deceased.', 'success') },
+    onError: (err) => showToast(extractErrorMessage(err), 'error'),
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: () => adminApi.deleteUser(id!),
+    onSuccess: () => {
+      showToast('User deleted.', 'success')
+      navigate('/admin/users')
+    },
+    onError: (err) => showToast(extractErrorMessage(err), 'error'),
+  })
+
   if (isLoading) return <SkeletonRows rows={4} />
   if (!user) return <p className="text-sm text-ink/55">User not found.</p>
 
@@ -46,13 +64,17 @@ export default function AdminUserDetail() {
         title={user.name}
         description={user.email}
         action={
-          user.status === 'SUSPENDED' ? (
+          user.status === 'SUSPENDED' && !user.isDeceased ? (
             <button className="btn-primary" onClick={() => activateMutation.mutate()} disabled={activateMutation.isPending}>
               Activate user
             </button>
-          ) : user.status !== 'DECEASED' ? (
+          ) : user.status === 'SUSPENDED' && user.isDeceased ? (
+            <button className="btn-secondary" onClick={() => deceasedMutation.mutate()} disabled={deceasedMutation.isPending}>
+              Set deceased
+            </button>
+          ) : user.status === 'ACTIVE' || user.status === 'DECEASED' ? (
             <button className="btn-danger" onClick={() => suspendMutation.mutate()} disabled={suspendMutation.isPending}>
-              Suspend user
+              {user.status === 'DECEASED' ? 'Deactivate user' : 'Suspend user'}
             </button>
           ) : undefined
         }
@@ -78,6 +100,21 @@ export default function AdminUserDetail() {
           </p>
         </Card>
       </div>
+      <div className="mt-5">
+        <button className="btn-danger" onClick={() => setDeleteOpen(true)}>
+          <Trash2 size={16} /> Delete user
+        </button>
+      </div>
+      <ConfirmDialog
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={() => deleteMutation.mutate()}
+        title="Delete user"
+        description={`This permanently deletes ${user.name}'s account and associated data.`}
+        confirmLabel="Delete"
+        isSubmitting={deleteMutation.isPending}
+        danger
+      />
     </div>
   )
 }

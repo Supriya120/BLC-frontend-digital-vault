@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { ShieldCheck, ShieldOff, FileCheck2, FolderLock, UserCircle } from 'lucide-react'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Card } from '@/components/common/Card'
@@ -7,10 +8,16 @@ import { SkeletonRows } from '@/components/common/Skeleton'
 import { nomineeApi } from '@/api/nomineeApi'
 import { verificationApi } from '@/api/verificationApi'
 import { useAuth } from '@/context/AuthContext'
+import { CertificateScanner } from '@/components/scanner/CertificateScanner'
 
 export default function NomineeDashboard() {
   const { user } = useAuth()
+  const queryClient = useQueryClient()
   const { data: assignment, isLoading } = useQuery({ queryKey: ['nominee-assignment'], queryFn: () => nomineeApi.myAssignment() })
+  const { data: certificate } = useQuery({
+    queryKey: ['nominee-death-verification'],
+    queryFn: () => verificationApi.status(),
+  })
 
   const { data: documents } = useQuery({
     queryKey: ['inherited-documents', assignment?.ownerUser.id],
@@ -36,9 +43,31 @@ export default function NomineeDashboard() {
 
   const categories = new Set((documents ?? []).map((d) => d.category)).size
 
+  const submitCertificate = async (file: File) => {
+    const result = await verificationApi.upload(file)
+    await queryClient.invalidateQueries({ queryKey: ['nominee-death-verification'] })
+    await queryClient.invalidateQueries({ queryKey: ['nominee-assignment'] })
+    return result
+  }
+
   return (
     <div>
       <PageHeader title={`Welcome, ${user?.name?.split(' ')[0] ?? 'Nominee'}`} description="Nominee Dashboard" />
+
+      {!certificate && (
+        <div className="mb-6">
+          <CertificateScanner onUpload={submitCertificate} />
+        </div>
+      )}
+
+      {certificate && !assignment.accessGranted && (
+        <Card className="mb-6">
+          <p className="font-medium text-ink">Death certificate submitted</p>
+          <p className="text-sm text-ink/55 mt-1">
+            Status: {certificate.status}. The administrator must review and approve the certificate before vault access is activated.
+          </p>
+        </Card>
+      )}
 
       <Card className="mb-6">
         <div className="flex flex-wrap items-center justify-between gap-4">

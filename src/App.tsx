@@ -41,6 +41,7 @@ import AdminVerificationDetail from '@/pages/admin/VerificationDetail'
 import AdminNominees from '@/pages/admin/Nominees'
 import AdminAuditLogs from '@/pages/admin/AuditLogs'
 import AdminSettings from '@/pages/admin/Settings'
+import AdminContactMessages from '@/pages/admin/ContactMessages'
 
 import NotFound from '@/pages/NotFound'
 import Forbidden from '@/pages/Forbidden'
@@ -106,6 +107,7 @@ export default function App() {
                     <Route path="/admin/verifications/:id" element={<AdminVerificationDetail />} />
                     <Route path="/admin/nominees" element={<AdminNominees />} />
                     <Route path="/admin/audit-logs" element={<AdminAuditLogs />} />
+                    <Route path="/admin/contact-messages" element={<AdminContactMessages />} />
                     <Route path="/admin/settings" element={<AdminSettings />} />
                   </Route>
                 </Route>

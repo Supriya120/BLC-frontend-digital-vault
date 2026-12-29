@@ -1,8 +1,8 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ShieldCheck } from 'lucide-react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { extractErrorMessage } from '@/api/client'
@@ -26,10 +26,15 @@ export default function Login() {
   const { showToast } = useToast()
   const navigate = useNavigate()
   const location = useLocation()
+  const [searchParams] = useSearchParams()
+  const emailFromLink = searchParams.get('email') ?? ''
+  const nextFromLink = searchParams.get('next') ?? ''
   const [serverError, setServerError] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    defaultValues: { email: emailFromLink, password: '' },
   })
 
   const onSubmit = async (values: FormValues) => {
@@ -38,7 +43,12 @@ export default function Login() {
       const user = await login(values.email, values.password)
       showToast(`Welcome back, ${user.name.split(' ')[0]}.`, 'success')
       const from = (location.state as { from?: { pathname: string } })?.from?.pathname
-      navigate(from ?? roleHome[user.role] ?? '/dashboard', { replace: true })
+      const nomineeDestination = user.role === 'NOMINEE' && (
+        nextFromLink === '/nominee/dashboard'
+        || nextFromLink === '/nominee/inheritance'
+        || nextFromLink === '/nominee/documents'
+      ) ? nextFromLink : null
+      navigate(nomineeDestination ?? from ?? roleHome[user.role] ?? '/dashboard', { replace: true })
     } catch (err) {
       setServerError(extractErrorMessage(err, 'Incorrect email or password.'))
     }
@@ -68,16 +78,31 @@ export default function Login() {
               {errors.email && <p className="field-error">{errors.email.message}</p>}
             </div>
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="field-label !mb-0">Password</label>
-                <Link to="/forgot-password" className="text-xs text-vault hover:underline">Forgot password?</Link>
+              <label className="field-label">Password</label>
+              <div className="relative">
+                <input
+                  className="input-field pr-11"
+                  type={showPassword ? 'text' : 'password'}
+                  {...register('password')}
+                  autoComplete="current-password"
+                />
+                <button
+                  type="button"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ink/55 hover:text-ink"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
               </div>
-              <input className="input-field" type="password" {...register('password')} autoComplete="current-password" />
               {errors.password && <p className="field-error">{errors.password.message}</p>}
             </div>
             <button className="btn-primary w-full" disabled={isSubmitting}>
               {isSubmitting ? 'Logging in…' : 'Log in'}
             </button>
+            <div className="text-center">
+              <Link to="/forgot-password" className="text-xs text-vault hover:underline">Forgot password?</Link>
+            </div>
           </form>
 
           <p className="text-sm text-ink/55 text-center mt-6">

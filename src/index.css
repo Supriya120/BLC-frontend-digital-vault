@@ -148,3 +148,44 @@
   color: #A0AEC0;
   opacity: 1;
 }
+
+.theme-dark body,
+.theme-dark #root {
+  background-color: rgb(var(--color-parchment));
+  color: rgb(var(--color-ink));
+}
+
+.theme-dark .text-ink {
+  color: rgb(var(--color-ink));
+}
+
+.theme-dark h1,
+.theme-dark h2,
+.theme-dark h3,
+.theme-dark h4 {
+  color: rgb(var(--color-ink));
+}
+
+.theme-dark main,
+.theme-dark main > * {
+  color: rgb(var(--color-ink));
+}
+
+.theme-dark header {
+  background-color: rgb(var(--color-parchment));
+  color: rgb(var(--color-ink));
+}
+
+.theme-dark aside {
+  background-color: #111827;
+}
+
+.theme-dark aside .text-parchment,
+.theme-dark aside [class*="text-parchment"] {
+  color: #F7F5F0;
+}
+
+.theme-dark .register-card {
+  background-color: rgb(var(--color-surface));
+  color: rgb(var(--color-ink));
+}
